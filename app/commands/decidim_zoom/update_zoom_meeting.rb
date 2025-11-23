@@ -1,0 +1,55 @@
+# frozen_string_literal: true
+
+module DecidimZoom
+  class UpdateZoomMeeting < Rectify::Command
+    def initialize(meeting)
+      @meeting = meeting
+      @zoom = meeting.zoom_meeting
+    end
+
+def call
+  return broadcast(:invalid) unless @zoom
+
+  api_response = DecidimZoom::ZoomApiService.update_meeting(@zoom.zoom_meeting_id, update_payload)
+
+  unless api_response
+    return broadcast(:error, "Failed to update Zoom meeting")
+  end
+
+  @zoom.update!(
+    join_url: api_response["join_url"],
+    start_url: api_response["start_url"],
+    metadata: api_response.except("join_url", "start_url")
+  )
+
+  broadcast(:ok, @zoom)
+end
+
+    private
+
+    attr_reader :meeting, :zoom
+
+    def update_payload
+      {
+        topic: extract_title,
+        start_time: meeting.start_time.utc.iso8601,
+        duration: ((meeting.end_time - meeting.start_time) / 60).to_i
+      }
+    end
+
+    def extract_title
+      # meeting.title is a translatable field (hash), so we need to extract the string value
+      case meeting.title
+      when Hash
+        # Try current locale first, then English, then first non-empty value
+        meeting.title[I18n.locale.to_s] ||
+          meeting.title["en"] ||
+          meeting.title.values.find { |v| v.present? } ||
+          "Untitled Meeting"
+      else
+        # Fallback if it's already a string (shouldn't happen, but be defensive)
+        meeting.title.to_s
+      end
+    end
+  end
+end

@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@zoom/meetingsdk": "^3.11.0",
+    "jwt-encode": "^1.0.1"
+  }
+}

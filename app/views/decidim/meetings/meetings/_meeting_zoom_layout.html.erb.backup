@@ -1,0 +1,310 @@
+<%# Zoom-optimized meeting layout %>
+<%= render layout: "layouts/decidim/shared/layout_item" do %>
+  
+  <%# Top Priority Bar - Date + Status + Registration in one row %>
+  <section class="zoom-priority-bar" style="background: #f8f9fa; padding: 1.25rem; border-radius: 4px; margin-bottom: 1.5rem; border-left: 4px solid #0078d4;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1.5rem;">
+      <%# Left: Custom Date and Time Display (replaces dates_and_map cell to avoid duplication) %>
+      <div style="flex: 0 0 auto;">
+        <%
+          start_time = meeting.start_time
+          end_time = meeting.end_time
+          same_month = start_time.month == end_time.month
+          same_day = start_time.day == end_time.day
+        %>
+        <div class="meeting__calendar-container">
+          <%# Calendar box using Decidim's standard CSS classes for consistency %>
+          <div class="meeting__calendar meeting__calendar__lg">
+            <div class="meeting__calendar-month">
+              <p><%= l(start_time, format: !same_month ? "%b" : "%B") %></p>
+              <p class="meeting__calendar-separator"><%= "-" if !same_month %></p>
+              <p><%= l(end_time, format: "%b") if !same_month %></p>
+            </div>
+            <div class="meeting__calendar-day">
+              <p><%= l(start_time, format: "%d") %></p>
+              <p class="meeting__calendar-separator"><%= "-" if !same_day || !same_month %></p>
+              <p><%= l(end_time, format: "%d") if !same_day || !same_month %></p>
+            </div>
+            <div class="meeting__calendar-year">
+              <p><%= l(start_time, format: "%Y") %></p>
+            </div>
+          </div>
+
+          <%# Online indicator and time - without tautological link %>
+          <ul>
+            <li class="mb-4">
+              <div class="address__container">
+                <%= icon "map-pin-line" %>
+                <div class="address">
+                  <div class="address__location">Online</div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <div class="address__container">
+                <%= icon "time-line" %>
+                <div class="address">
+                  <div class="address__location">
+                    <%= l(start_time, format: "%H:%M %p") %>
+                    -
+                    <%= l(end_time, format: "%H:%M %p %Z") %>
+                  </div>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+      
+      <%# Right: Status and Registration %>
+      <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+        <%# Meeting Status %>
+        <div>
+          <strong>Status:</strong>
+          <% 
+            status_info = meeting.zoom_meeting.meeting_status
+            status = status_info[:status]
+          %>
+          <% if status == :live %>
+            <span style="color: #28a745; font-weight: 600;">● Live Now</span>
+          <% elsif status == :not_started %>
+            <span style="color: #ffc107; font-weight: 600;">○ Not Started</span>
+          <% elsif status == :ended %>
+            <span style="color: #dc3545; font-weight: 600;">○ Ended</span>
+            <span style="color: #6c757d; font-weight: 600;">○ Unknown</span>
+          <% end %>
+        </div>
+        
+        <%# Registration Status with proper logic %>
+        <div>
+          <strong>Registration:</strong>
+          <% if meeting.registrations_enabled? %>
+            <% if current_user %>
+              <% if meeting.has_registration_for?(current_user) %>
+                <span style="color: #28a745; font-weight: 600;">✓ Registered</span>
+              <% elsif meeting.can_be_joined_by?(current_user) %>
+                <% if meeting.has_available_slots? %>
+                  <span style="color: #0078d4; font-weight: 600;">Open</span>
+                  <% if meeting.available_slots.present? && meeting.available_slots > 0 %>
+                    <span style="color: #6c757d; font-size: 0.9em;">(<%=meeting.available_slots%> slots)</span>
+                  <% end %>
+                  <span style="color: #dc3545; font-weight: 600;">Full</span>
+                <% end %>
+                <span style="color: #6c757d;">Closed</span>
+              <% end %>
+              <span style="color: #0078d4; font-weight: 600;">Sign in required</span>
+            <% end %>
+            <span style="color: #6c757d;">Not required</span>
+          <% end %>
+        </div>
+
+  <%# Green Status Banner - REMOVED to avoid duplication %>
+
+  <%# Agenda Summary (if present) %>
+  <% if meeting.agenda.present? && meeting.agenda.visible? %>
+    <details style="margin-bottom: 1.5rem; background: white; padding: 1rem; border: 1px solid #e0e0e0; border-radius: 4px;">
+      <summary style="cursor: pointer; font-weight: 600; font-size: 1.1rem;">
+        📋 Agenda
+      </summary>
+      <div style="margin-top: 1rem;">
+        <%= render "meeting_agenda" %>
+      </div>
+    </details>
+  <% end %>
+
+
+
+
+
+
+
+
+
+
+
+
+  <%# Two-Column Layout: Video + Sidebar %>
+  <div style="display: grid; grid-template-columns: 1fr 280px; gap: 1.5rem; margin-bottom: 2rem;">
+    
+    <%# LEFT: Zoom Video %>
+    <div>
+      <% if meeting.zoom_meeting&.live? %>
+        <%= render partial: "decidim/meetings/meetings/zoom_embed", locals: { meeting: meeting } %>
+        
+        <%# Focus Mode Button %>
+        <div style="margin-top: 1rem; text-align: center;">
+          <button id="zoom-expand-btn" 
+                  class="button button-secondary"
+                  style="display: inline-flex; align-items: center; gap: 0.5rem;"
+                  aria-label="Expand video to focus mode">
+            <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1h-4zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5zM.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5zm15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5z"/>
+            </svg>
+            Focus Mode
+          </button>
+          
+          <button id="zoom-collapse-btn" 
+                  class="button button-secondary"
+                  style="display: none;"
+                  aria-label="Exit focus mode">
+            Exit Focus Mode
+          </button>
+        </div>
+        <%# Placeholder when not live %>
+        <div style="background: #f8f9fa; border: 2px dashed #dee2e6; border-radius: 4px; padding: 3rem; text-align: center; min-height: 400px; display: flex; flex-direction: column; justify-content: center;">
+          <div style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;">📹</div>
+          <h3 style="margin-bottom: 0.5rem;">Zoom Meeting</h3>
+          <p style="color: #6c757d;">
+            <% if status == :not_started %>
+              The video interface will appear here when the meeting starts
+            <% elsif status == :ended %>
+              This meeting has ended
+            <% end %>
+          </p>
+        </div>
+      <% end %>
+    </div>
+
+    <%# RIGHT: Sidebar %>
+    <aside style="background: white; padding: 1.25rem; border: 1px solid #e0e0e0; border-radius: 4px; height: fit-content;">
+      <%# Title %>
+      <h2 style="font-size: 1.5rem; margin-bottom: 1rem; line-height: 1.3;">
+        <%= present(meeting).title(links: true, html_escape: true) %>
+      </h2>
+      
+      <%# Author %>
+      <div style="margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid #e0e0e0;">
+        <%= cell "decidim/author", author_presenter_for(meeting.normalized_author), from: meeting, context_actions: nil, layout: :compact %>
+      </div>
+      
+      <%# About %>
+      <div style="margin-bottom: 1.5rem;">
+        <h3 style="font-size: 1rem; font-weight: 600; margin-bottom: 0.5rem;">About</h3>
+        <div style="font-size: 0.95rem; line-height: 1.5;">
+          <%= decidim_sanitize_editor(translated_attribute(meeting.description)) %>
+        </div>
+      </div>
+      
+      <%# Actions - conditional comment button %>
+      <%# Registration button/modal - renders modal for non-form registrations %>
+      <% if meeting.can_be_joined_by?(current_user) && !meeting.has_registration_for?(current_user) %>
+        <div style="margin-bottom: 1rem;">
+          <%= cell "decidim/meetings/join_meeting_button", meeting, show_remaining_slots: false %>
+        </div>
+      <% end %>
+
+      <div>
+        <% if meeting.comments_allowed? && meeting.comments.any? %>
+          <%= cell "decidim/comments_button", nil %>
+        <% end %>
+      </div>
+      <div class="ml-auto">
+        <%= cell "decidim/tags", meeting %>
+      </div>
+    </aside>
+  </div>
+
+  <%# Etherpad %>
+  <%= pad_iframe_for meeting %>
+
+  <%# Comments - only if they exist and are allowed %>
+  <% if meeting.comments_allowed? && meeting.comments.any? %>
+    <section class="layout-main__section" style="margin-top: 2rem;">
+      <h3 style="font-size: 1.5rem; margin-bottom: 1rem;">Comments</h3>
+      <%= comments_for meeting %>
+    </section>
+  <% end %>
+
+  <%# Full tabs below %>
+  <section class="layout-main__section" id="full-details">
+    <%= cell "decidim/tab_panels", tab_panel_items %>
+  </section>
+
+  <%# Footer - without comments (moved above) %>
+  <% content_for :item_footer do %>
+    <ul class="metadata__container layout-main__section">
+      <%= content_tag :li, resource_reference(meeting), class: "metadata__item" %>
+    </ul>
+  <% end %>
+
+<style>
+  /* Expand layout to use full available width for Zoom meetings */
+  /* Override Decidim's layout-item grid to eliminate white space */
+  .layout-item__main {
+    grid-column: 1 / -1 !important; /* Span all 12 columns */
+  }
+  
+  .layout-item__aside {
+    display: none; /* Hide unused aside */
+  }
+  
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  
+  /* Mobile responsive */
+  @media (max-width: 768px) {
+    .zoom-priority-bar > div {
+      flex-direction: column !important;
+    }
+  }
+</style>
+
+<script>
+(function() {
+  function initExpand() {
+    const expandBtn = document.getElementById('zoom-expand-btn');
+    const collapseBtn = document.getElementById('zoom-collapse-btn');
+    
+    if (expandBtn) {
+      expandBtn.addEventListener('click', function() {
+        const sidebar = document.querySelector('aside');
+        const priorityBar = document.querySelector('.zoom-priority-bar');
+        const fullDetails = document.getElementById('full-details');
+        const videoGrid = sidebar ? sidebar.parentElement : null;
+        
+        if (sidebar) sidebar.style.display = 'none';
+        if (priorityBar) priorityBar.style.display = 'none';
+        if (fullDetails) fullDetails.style.display = 'none';
+        
+        // Expand video to full width by changing grid
+        if (videoGrid) {
+          videoGrid.style.gridTemplateColumns = '1fr';
+        }
+        
+        expandBtn.style.display = 'none';
+        if (collapseBtn) collapseBtn.style.display = 'inline-flex';
+      });
+    }
+    
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', function() {
+        const sidebar = document.querySelector('aside');
+        const priorityBar = document.querySelector('.zoom-priority-bar');
+        const fullDetails = document.getElementById('full-details');
+        const videoGrid = sidebar ? sidebar.parentElement : null;
+        
+        if (sidebar) sidebar.style.display = 'block';
+        if (priorityBar) priorityBar.style.display = 'block';
+        if (fullDetails) fullDetails.style.display = 'block';
+        
+        // Restore grid layout
+        if (videoGrid) {
+          videoGrid.style.gridTemplateColumns = '1fr 280px';
+        }
+        
+        if (expandBtn) expandBtn.style.display = 'inline-flex';
+        collapseBtn.style.display = 'none';
+      });
+    }
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initExpand);
+  } else {
+    initExpand();
+  }
+})();
+</script>
+<% end %>

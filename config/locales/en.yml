@@ -1,0 +1,15 @@
+en:
+  decidim_zoom:
+    meetings:
+      join_meeting: "Join Meeting"
+      leave_meeting: "Leave Meeting"
+      container_label: "Zoom Meeting Container"
+      join_button_label: "Click to join the Zoom meeting"
+      leave_button_label: "Click to leave the Zoom meeting"
+      status:
+        live: "Meeting is Live"
+        not_started: "Meeting has not started yet"
+        ended: "Meeting has ended"
+        unknown: "Meeting status unknown"
+        verified_by_zoom: "Status verified with Zoom"
+        based_on_schedule: "Status based on scheduled times"

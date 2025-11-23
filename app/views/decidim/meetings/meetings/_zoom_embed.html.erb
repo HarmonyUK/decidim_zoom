@@ -1,0 +1,393 @@
+<% if meeting.zoom_meeting %>
+  <style>
+    /* Screen reader only class for accessibility */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border-width: 0;
+    }
+
+    /* Hide "Link available soon" placeholder when Zoom is present */
+    .meeting_online {
+      display: none !important;
+    }
+
+    .zoom-meeting-wrapper {
+      margin: 2rem 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* Status Section */
+    .zoom-status-section {
+      margin-bottom: 1.5rem;
+      padding: 1rem;
+      border-radius: 4px;
+      border-left: 4px solid;
+    }
+
+    .zoom-status-live {
+      background-color: #d4edda;
+      border-left-color: #28a745;
+    }
+
+    .zoom-status-not_started {
+      background-color: #fff3cd;
+      border-left-color: #ffc107;
+    }
+
+    .zoom-status-ended {
+      background-color: #f8d7da;
+      border-left-color: #dc3545;
+    }
+
+    .zoom-status-unknown {
+      background-color: #e2e3e5;
+      border-left-color: #6c757d;
+    }
+
+    .zoom-status-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    /* Improved color contrast for WCAG AA compliance */
+    .zoom-status-live .zoom-status-banner {
+      color: #0d4b1a; /* Darker green for better contrast */
+    }
+
+    .zoom-status-not_started .zoom-status-banner {
+      color: #664d03; /* Darker yellow for better contrast */
+    }
+
+    .zoom-status-ended .zoom-status-banner {
+      color: #58151c; /* Darker red for better contrast */
+    }
+
+    .zoom-status-unknown .zoom-status-banner {
+      color: #1b1e21; /* Darker gray for better contrast */
+    }
+
+    .zoom-status-indicator {
+      display: inline-block;
+      width: 0.75rem;
+      height: 0.75rem;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .zoom-status-live .zoom-status-indicator {
+      background-color: #28a745;
+      animation: pulse 2s infinite;
+    }
+
+    .zoom-status-not_started .zoom-status-indicator {
+      background-color: #ffc107;
+      animation: pulse 2s infinite;
+    }
+
+    .zoom-status-ended .zoom-status-indicator {
+      background-color: #dc3545;
+    }
+
+    .zoom-status-unknown .zoom-status-indicator {
+      background-color: #6c757d;
+    }
+
+    .zoom-status-note {
+      margin-top: 0.5rem;
+      font-size: 0.8rem;
+      opacity: 0.9;
+      font-weight: normal;
+    }
+
+    @keyframes pulse {
+      0%, 100% {
+        opacity: 1;
+      }
+      50% {
+        opacity: 0.6;
+      }
+    }
+
+    /* Respect user's reduced motion preferences */
+    @media (prefers-reduced-motion: reduce) {
+      .zoom-status-indicator {
+        animation: none;
+      }
+    }
+
+    /* Meeting Section */
+    .zoom-meeting-section {
+      background: white;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .zoom-meeting-container-wrapper {
+      position: relative;
+      background-color: #000;
+      border-radius: 4px;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-width: 100%;
+      margin: 0 auto;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .zoom-meeting-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
+
+    .zoom-button-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(0, 0, 0, 0.6);
+      z-index: 10;
+      border-radius: 4px;
+    }
+
+    .zoom-join-button {
+      font-size: 1.125rem;
+      padding: 0.875rem 2rem;
+      background-color: #0078d4;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.2s ease;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 120, 212, 0.3);
+    }
+
+    .zoom-join-button:hover:not(:disabled) {
+      background-color: #005a9e;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 120, 212, 0.4);
+    }
+
+    /* Enhanced focus styles for keyboard navigation */
+    .zoom-join-button:focus,
+    .zoom-leave-button:focus {
+      outline: 3px solid #005a9e;
+      outline-offset: 3px;
+    }
+
+    /* High contrast mode support */
+    @media (prefers-contrast: high) {
+      .zoom-join-button:focus,
+      .zoom-leave-button:focus {
+        outline: 4px solid currentColor;
+      }
+    }
+
+    .zoom-join-button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .zoom-join-button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .zoom-controls {
+      margin-top: 1rem;
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .zoom-leave-button {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+    }
+
+    .zoom-error-message {
+      margin-top: 1rem;
+      padding: 1rem;
+      background-color: #f8d7da;
+      color: #58151c; /* Improved contrast */
+      border: 2px solid #f5c6cb;
+      border-radius: 4px;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      .zoom-meeting-wrapper {
+        margin: 1rem 0;
+      }
+
+      .zoom-meeting-section {
+        padding: 1rem;
+      }
+
+      .zoom-status-banner {
+        padding: 0;
+        font-size: 0.875rem;
+      }
+
+      .zoom-join-button {
+        font-size: 1rem;
+        padding: 0.75rem 1.5rem;
+      }
+
+      .zoom-meeting-container-wrapper {
+        aspect-ratio: 9 / 16;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .zoom-join-button {
+        font-size: 0.95rem;
+        padding: 0.625rem 1.25rem;
+      }
+
+      .zoom-status-section {
+        padding: 0.75rem;
+      }
+    }
+  </style>
+
+  <% 
+    # Get meeting status with optional Zoom API verification
+    status_info = meeting.zoom_meeting.meeting_status
+    status = status_info[:status]
+    status_source = status_info[:source]
+    can_join = status == :live
+    
+    # Descriptive status text for screen readers
+    status_description = case status
+      when :live
+        "The meeting is currently live and available to join"
+      when :not_started
+        "The meeting has not started yet. Please check back at the scheduled start time"
+      when :ended
+        "This meeting has ended and is no longer available"
+      else
+        "Meeting status is currently unknown"
+    end
+  %>
+
+  <div class="zoom-meeting-wrapper" role="region" aria-labelledby="zoom-meeting-heading">
+    <h2 id="zoom-meeting-heading" class="sr-only">Zoom Meeting Integration</h2>
+    
+    <!-- Meeting Status Banner -->
+    <section class="zoom-status-section zoom-status-<%= status %>" 
+             role="status" 
+             aria-live="polite"
+             aria-describedby="zoom-status-description">
+      <div class="zoom-status-banner">
+        <span class="zoom-status-indicator" aria-hidden="true"></span>
+        <div>
+          <div class="zoom-status-text">
+            <% case status %>
+              <% when :live %>
+                <%= t("decidim_zoom.meetings.status.live") %>
+              <% when :not_started %>
+                <%= t("decidim_zoom.meetings.status.not_started") %>
+              <% when :ended %>
+                <%= t("decidim_zoom.meetings.status.ended") %>
+              <% else %>
+                <%= t("decidim_zoom.meetings.status.unknown") %>
+            <% end %>
+          </div>
+          <div class="zoom-status-note">
+            <% if status_source == :zoom_api %>
+              <%= t("decidim_zoom.meetings.status.verified_by_zoom") %>
+            <% else %>
+              <%= t("decidim_zoom.meetings.status.based_on_schedule") %>
+            <% end %>
+          </div>
+        </div>
+      </div>
+      <span id="zoom-status-description" class="sr-only"><%= status_description %></span>
+    </section>
+
+    <!-- Meeting Container Section -->
+    <section class="zoom-meeting-section" aria-labelledby="zoom-meeting-container-heading">
+      <h3 id="zoom-meeting-container-heading" class="sr-only">Meeting Video Interface</h3>
+      
+      <div class="zoom-meeting-container-wrapper">
+        <div id="zoom-meeting-container"
+             class="zoom-meeting-container"
+             data-meeting='<%= {
+               meetingNumber: meeting.zoom_meeting.zoom_meeting_id,
+               password: meeting.zoom_meeting.zoom_meeting_password,
+               userName: current_user.name,
+               userEmail: current_user.email,
+               id: meeting.id,
+               role: 0
+             }.to_json %>'
+             data-zoom-sdk-key="<%= Rails.application.secrets.zoom[:sdk_key] %>"
+             role="application"
+             aria-label="Zoom meeting video and audio interface. Use tab to navigate controls once inside the meeting.">
+        </div>
+
+        <!-- Join Button Overlay -->
+        <% if can_join %>
+          <div class="zoom-button-overlay" role="group" aria-labelledby="join-meeting-heading">
+            <h4 id="join-meeting-heading" class="sr-only">Join Meeting</h4>
+            <button id="zoom-join-button" 
+                    class="button button-primary zoom-join-button"
+                    type="button"
+                    aria-label="Join the Zoom meeting. Clicking this button will load the meeting interface and connect you to the video conference.">
+              <%= t("decidim_zoom.meetings.join_meeting") %>
+            </button>
+          </div>
+        <% else %>
+          <div class="zoom-button-overlay" role="status">
+            <p style="color: white; text-align: center; padding: 1rem;">
+              <%= status_description %>
+            </p>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Controls Section -->
+      <div class="zoom-controls" role="group" aria-label="Meeting controls">
+        <button id="zoom-leave-button" 
+                class="button button-secondary zoom-leave-button" 
+                type="button"
+                style="display: none;"
+                aria-label="Leave the Zoom meeting. Clicking this button will disconnect you from the video conference.">
+          <%= t("decidim_zoom.meetings.leave_meeting") %>
+        </button>
+      </div>
+
+      <!-- Error Message -->
+      <div id="zoom-error" 
+           class="zoom-error-message" 
+           style="display: none;" 
+           role="alert" 
+           aria-live="assertive"
+           aria-atomic="true">
+      </div>
+    </section>
+    
+    <!-- Screen reader instructions -->
+    <div class="sr-only" role="complementary" aria-label="Keyboard instructions">
+      <h3>Keyboard Navigation Instructions</h3>
+      <p>Use Tab to navigate between controls. Press Enter or Space to activate buttons. Once in the meeting, use Tab to navigate meeting controls.</p>
+    </div>
+  </div>
+<% end %>
